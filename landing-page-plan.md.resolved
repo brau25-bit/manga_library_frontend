@@ -1,0 +1,339 @@
+# Plan — Landing Page / Manga Library Frontend
+
+## Goal
+
+Crear la **landing page** del proyecto Manga Library Frontend.
+
+La landing page es la primera pantalla que el usuario ve. En esta fase **no realiza ninguna acción funcional** — su objetivo es:
+
+- Establecer la identidad visual del sistema.
+- Presentar el producto.
+- Sentar las bases de la arquitectura del proyecto.
+
+---
+
+## Current State
+
+El proyecto está en blanco:
+
+```text
+mangaLibrary/
+├── .git/
+├── .gitignore    (vacío)
+├── skills/
+│   ├── ui-design/SKILL.md
+│   ├── styling/SKILL.md
+│   └── planning/SKILL.md
+└── src/           (vacío)
+```
+
+No existe:
+- Ningún framework configurado.
+- Ningún `package.json`.
+- Ningún componente.
+- Ningún sistema de estilos.
+- Ningún routing.
+
+---
+
+## Decisión de arquitectura — Framework
+
+### Selección: Next.js (App Router)
+
+**Justificación:**
+
+- El proyecto es una aplicación web compleja (biblioteca, lector, descargas, historial).
+- Next.js provee routing, SSR/SSG, optimización de imágenes y estructura escalable desde el inicio.
+- Compatible con TailwindCSS v4.
+- Es el framework más adecuado para un proyecto de esta escala.
+
+**Alternativas descartadas:**
+
+| Alternativa | Razón descartada |
+|---|---|
+| HTML puro | No escala para una app compleja |
+| Vite + React | Menos conveniente para routing y optimización de imágenes |
+| Create React App | Deprecated |
+
+---
+
+## Scope
+
+### In scope
+
+- Configuración inicial del proyecto (Next.js + TailwindCSS + TypeScript).
+- Estructura base de archivos y carpetas.
+- Sistema de design tokens (colores, tipografía, espaciado).
+- Landing page completa con las secciones definidas abajo.
+- Responsive behavior (mobile, tablet, desktop).
+- Componentes base reusables necesarios para la landing.
+
+### Out of scope
+
+- Páginas internas (Library, Reader, Downloads, History).
+- Autenticación.
+- Integración con API real.
+- Funcionalidades interactivas (búsqueda real, descarga real).
+- Testing.
+
+---
+
+## Estructura de archivos esperada
+
+```text
+mangaLibrary/
+├── src/
+│   ├── app/
+│   │   ├── layout.tsx           ← Layout raíz (fuentes, metadata)
+│   │   ├── page.tsx             ← Landing page
+│   │   └── globals.css          ← Reset + design tokens CSS
+│   │
+│   ├── components/
+│   │   ├── ui/
+│   │   │   ├── Button.tsx
+│   │   │   └── Tag.tsx
+│   │   └── landing/
+│   │       ├── Navbar.tsx
+│   │       ├── HeroSection.tsx
+│   │       ├── FeaturesSection.tsx
+│   │       ├── PreviewSection.tsx
+│   │       └── Footer.tsx
+│   │
+│   └── lib/
+│       └── utils.ts             ← cn() utility
+│
+├── tailwind.config.ts
+├── next.config.ts
+├── tsconfig.json
+└── package.json
+```
+
+---
+
+## Diseño Visual
+
+Basado en `ui-design/SKILL.md`.
+
+### Paleta de colores
+
+| Token | Valor | Uso |
+|---|---|---|
+| `--color-background` | `#08090D` | Fondo principal |
+| `--color-surface` | `#0D1016` | Paneles, sidebar |
+| `--color-surface-elevated` | `#191E28` | Cards, modals |
+| `--color-primary` | `#00E5FF` | Acento principal (cyan) |
+| `--color-secondary` | `#FF2BD6` | Acento secundario (magenta) |
+| `--color-foreground` | `#F2F4F8` | Texto principal |
+| `--color-muted` | `#A7AFBF` | Texto secundario |
+| `--color-subtle` | `#667080` | Texto terciario, labels |
+| `--color-border` | `rgba(0,229,255,0.18)` | Bordes por defecto |
+| `--color-border-primary` | `rgba(0,229,255,0.65)` | Bordes activos |
+
+### Tipografía
+
+| Rol | Fuente | Uso |
+|---|---|---|
+| Display | **Orbitron** (Google Fonts) | Headings principales, logo |
+| Body | **Inter** (Google Fonts) | Texto general |
+| Mono | **JetBrains Mono** (Google Fonts) | Labels técnicos, metadata |
+
+### Principio de diseño
+
+> **Cyberpunk through structure, not decoration.**
+
+- Sin gradientes genéricos en cards o botones.
+- Sin glow en todos los elementos.
+- Borders definen la estructura visual.
+- El contenido (covers de manga) es el protagonista.
+
+---
+
+## Secciones de la Landing Page
+
+### 1. Navbar
+
+```text
+┌─────────────────────────────────────────────────────┐
+│  ◈ MANGA LIBRARY          [ENTER LIBRARY]           │
+└─────────────────────────────────────────────────────┘
+```
+
+- Logo con acento cyan.
+- Un único CTA — botón `ENTER LIBRARY` (no funcional por ahora).
+- Sticky, fondo semi-opaco.
+- Borde inferior: `color-border`.
+
+---
+
+### 2. Hero Section
+
+```text
+┌─────────────────────────────────────────────────────┐
+│                                                     │
+│   SYSTEM: ONLINE                                    │
+│                                                     │
+│   YOUR DIGITAL                                      │
+│   MANGA ARCHIVE                                     │
+│                                                     │
+│   Organize, track and read your manga               │
+│   collection from a single terminal.                │
+│                                                     │
+│   [ ENTER LIBRARY ]   [ VIEW COLLECTION ]           │
+│                                                     │
+│         [  COVER ART PREVIEW PANEL  ]               │
+│                                                     │
+└─────────────────────────────────────────────────────┘
+```
+
+- Heading grande con fuente Display (Orbitron), uppercase.
+- Subtítulo con fuente Body (Inter).
+- Label técnico `SYSTEM: ONLINE` en monospace cyan.
+- Dos botones: Primary (cyan) + Secondary (outline).
+- Panel lateral o inferior con grid de covers de manga (imágenes generadas).
+- Fondo: sutil grid pattern sobre `#08090D`.
+
+---
+
+### 3. Features Section
+
+```text
+┌──────────────┐ ┌──────────────┐ ┌──────────────┐ ┌──────────────┐
+│  ◈           │ │  ◈           │ │  ◈           │ │  ◈           │
+│  LIBRARY     │ │  TRACKING    │ │  DOWNLOADS   │ │  HISTORY     │
+│              │ │              │ │              │ │              │
+│  Organize    │ │  Track your  │ │  Read        │ │  Never lose  │
+│  your entire │ │  reading     │ │  offline     │ │  track of    │
+│  collection  │ │  progress    │ │  anywhere    │ │  what you    │
+│              │ │              │ │              │ │  read        │
+└──────────────┘ └──────────────┘ └──────────────┘ └──────────────┘
+```
+
+Features:
+1. **Library** — Organiza tu colección completa.
+2. **Reading Tracking** — Sigue tu progreso por capítulo.
+3. **Offline Downloads** — Descarga para leer sin conexión.
+4. **Chapter History** — Historial de lectura.
+
+Cada card: `surface`, borde sutil, icono/símbolo cyan, título Display, descripción Body.
+
+---
+
+### 4. Preview Section (Manga Showcase)
+
+```text
+┌─────────────────────────────────────────────────────┐
+│  FEATURED TITLES                                    │
+│  ─────────────────────────────────────────────────  │
+│                                                     │
+│  ┌──────┐  ┌──────┐  ┌──────┐  ┌──────┐  ┌──────┐ │
+│  │cover │  │cover │  │cover │  │cover │  │cover │  │
+│  │      │  │      │  │      │  │      │  │      │  │
+│  │TITLE │  │TITLE │  │TITLE │  │TITLE │  │TITLE │  │
+│  │ch.78 │  │ch.12 │  │ch.34 │  │ch.56 │  │ch.90 │  │
+│  └──────┘  └──────┘  └──────┘  └──────┘  └──────┘  │
+└─────────────────────────────────────────────────────┘
+```
+
+- Grid de manga cards de ejemplo (estáticas, no funcionales).
+- Covers generados con la herramienta de imágenes.
+- Cards con título, capítulo y status tag (`READING`, `COMPLETED`, `NEW`).
+- Aspecto `2/3` para los covers.
+
+---
+
+### 5. Footer
+
+```text
+┌─────────────────────────────────────────────────────┐
+│  ◈ MANGA LIBRARY                                    │
+│  SYSTEM v1.0.0 — Digital Archive Terminal           │
+│                                                     │
+│  © 2026 MANGA LIBRARY                              │
+└─────────────────────────────────────────────────────┘
+```
+
+- Minimal, técnico.
+- Logo + versión en monospace.
+
+---
+
+## Estados UI
+
+| Elemento | Estados |
+|---|---|
+| Navbar | default, scrolled (fondo más opaco) |
+| Botones | default, hover, focus-visible |
+| Feature cards | default, hover (borde primary) |
+| Manga cards | default, hover (surface-elevated) |
+| Imágenes | loading (skeleton), loaded |
+
+---
+
+## Responsive Behavior
+
+| Breakpoint | Comportamiento |
+|---|---|
+| Mobile < 640px | Hero en columna, features 1 col, manga grid 2 col |
+| Tablet 640–1024px | Features 2 col, manga grid 3 col |
+| Desktop 1024px+ | Layout completo, features 4 col, manga grid 5 col |
+
+---
+
+## Dependencias
+
+```text
+Framework:
+- next@latest (App Router)
+- react, react-dom
+
+Estilos:
+- tailwindcss@4
+
+TypeScript:
+- typescript
+- @types/node, @types/react, @types/react-dom
+
+Utilidades:
+- clsx
+- tailwind-merge
+```
+
+Sin UI libraries externas — el proyecto define su propio design system.
+
+---
+
+## Riesgos
+
+| Riesgo | Mitigación |
+|---|---|
+| TailwindCSS v4 tiene config diferente a v3 | Verificar documentación antes de configurar tokens |
+| Orbitron puede ser pesada en mobile | Usar `font-display: swap` y subsets reducidos |
+| Covers generadas pueden no mantener aspecto 2/3 | Usar `object-cover` con contenedor de aspecto fijo |
+
+---
+
+## Validation
+
+1. `npm run build` sin errores.
+2. `npm run dev` — abrir en browser.
+3. Inspeccionar visual: colores, tipografía, bordes.
+4. Verificar responsive: mobile, tablet, desktop.
+5. Verificar hover states en botones y cards.
+6. Verificar TypeScript sin errores.
+
+---
+
+## Definition of Done
+
+- [ ] Next.js configurado, compila sin errores.
+- [ ] Design tokens definidos en `globals.css`.
+- [ ] Navbar renderiza correctamente.
+- [ ] Hero Section: heading, subtítulo, label técnico, botones, panel de covers.
+- [ ] Features Section: 4 cards con estilo correcto.
+- [ ] Preview Section: grid de manga cards estáticas.
+- [ ] Footer: minimal y consistente con el sistema.
+- [ ] Diseño sigue la paleta de `ui-design/SKILL.md`.
+- [ ] Sin gradientes, glow excesivo ni efectos innecesarios.
+- [ ] Layout responsive en mobile, tablet y desktop.
+- [ ] Sin errores de TypeScript.
+- [ ] Build de producción exitoso.
