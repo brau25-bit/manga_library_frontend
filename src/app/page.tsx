@@ -1,7 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
-import { MOCK_MANGA_LIST } from "@/data/mockManga";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Manga, Chapter } from "@/types/manga";
 import { Navbar } from "@/components/landing/Navbar";
 import { Footer } from "@/components/landing/Footer";
@@ -9,74 +8,124 @@ import { MangaRowCard } from "@/components/manga/MangaRowCard";
 import { MangaDetailView } from "@/components/manga/MangaDetailView";
 import { ChapterReaderView } from "@/components/manga/ChapterReaderView";
 import { Tag } from "@/components/ui/Tag";
-
-const ALL_GENRES = [
-  "ALL",
-  "Cyberpunk",
-  "Dark Fantasy",
-  "Action",
-  "Sci-Fi",
-  "Supernatural",
-  "Mecha",
-  "Thriller",
-];
+import { errorMessage } from "@/lib/api/client";
+import { getChapterImages, getChapters, getSeries, pageUrl } from "@/lib/api/library";
+import { capituloToChapter, serieToManga } from "@/lib/api/adapters";
 
 export default function Home() {
   // Application State
+  const [library, setLibrary] = useState<Manga[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedGenre, setSelectedGenre] = useState("ALL");
+  const [selectedSource, setSelectedSource] = useState("ALL");
   const [selectedManga, setSelectedManga] = useState<Manga | null>(null);
   const [selectedChapter, setSelectedChapter] = useState<{
     manga: Manga;
     chapter: Chapter;
   } | null>(null);
 
-  // Filter Manga List based on search query and selected genre
+  const loadLibrary = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const series = await getSeries();
+      setLibrary(series.map((s) => serieToManga(s)));
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial desde el API
+    loadLibrary();
+  }, [loadLibrary]);
+
+  const sources = useMemo(
+    () => ["ALL", ...Array.from(new Set(library.map((m) => m.titleJp)))],
+    [library]
+  );
+
+  // Filtrado en cliente (el API no tiene búsqueda ni paginación)
   const filteredMangaList = useMemo(() => {
-    return MOCK_MANGA_LIST.filter((manga) => {
-      const matchesSearch =
-        manga.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        manga.titleJp.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        manga.author.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        manga.genres.some((g) =>
-          g.toLowerCase().includes(searchQuery.toLowerCase())
-        );
-
-      const matchesGenre =
-        selectedGenre === "ALL" || manga.genres.includes(selectedGenre);
-
-      return matchesSearch && matchesGenre;
-    });
-  }, [searchQuery, selectedGenre]);
+    const q = searchQuery.toLowerCase();
+    return library.filter(
+      (manga) =>
+        manga.title.toLowerCase().includes(q) &&
+        (selectedSource === "ALL" || manga.titleJp === selectedSource)
+    );
+  }, [library, searchQuery, selectedSource]);
 
   // Handlers
   const handleResetView = () => {
     setSelectedChapter(null);
     setSelectedManga(null);
+    setError(null);
   };
 
-  const handleSelectManga = (manga: Manga) => {
+  const handleSelectManga = async (manga: Manga) => {
     setSelectedChapter(null);
-    setSelectedManga(manga);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
-
-  const handleSelectChapter = (chapter: Chapter) => {
-    if (selectedManga) {
-      setSelectedChapter({ manga: selectedManga, chapter });
+    setLoading(true);
+    setError(null);
+    try {
+      const chapters = (await getChapters(manga.id)).map(capituloToChapter);
+      setSelectedManga({ ...manga, chapters, totalChapters: chapters.length });
       window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setLoading(false);
     }
   };
+
+  const handleSelectChapter = async (chapter: Chapter) => {
+    const manga = selectedChapter?.manga ?? selectedManga;
+    if (!manga) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const images = await getChapterImages(chapter.id);
+      const pages = images.map((img) => pageUrl(img));
+      setSelectedChapter({ manga, chapter: { ...chapter, pages, pagesCount: pages.length } });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const statusBar = (loading || error) && (
+    <div className="mx-auto max-w-6xl px-4 md:px-6 pt-4">
+      <div className="border-2 border-[var(--color-dark)] bg-[var(--color-surface)] px-4 py-3 font-mono text-xs flex items-center justify-between gap-4">
+        {loading ? (
+          <span className="text-[var(--color-muted)]">LOADING…</span>
+        ) : (
+          <>
+            <span className="text-[var(--color-primary)] font-bold">ERROR: {error}</span>
+            <button onClick={loadLibrary} className="underline font-bold cursor-pointer">
+              RETRY
+            </button>
+          </>
+        )}
+      </div>
+    </div>
+  );
 
   // View 3: Chapter Reader Active
   if (selectedChapter) {
     return (
+      <>
+      {statusBar}
       <ChapterReaderView
         manga={selectedChapter.manga}
         chapter={selectedChapter.chapter}
         onBackToManga={() => setSelectedChapter(null)}
         onSelectChapter={handleSelectChapter}
       />
+      </>
     );
   }
 
@@ -91,6 +140,7 @@ export default function Home() {
       />
 
       <main className="flex-1">
+        {statusBar}
         {/* View 2: Manga Detail View Active */}
         {selectedManga ? (
           <MangaDetailView
@@ -108,7 +158,7 @@ export default function Home() {
                 <div className="flex items-center gap-2">
                   <span className="w-2.5 h-2.5 bg-[var(--color-primary)]" />
                   <span className="technical-label text-[var(--color-primary)] font-bold">
-                    SEARCH ENDPOINT SIMULATION // 検索
+                    LIBRARY // ライブラリ
                   </span>
                 </div>
 
@@ -116,11 +166,11 @@ export default function Home() {
                   className="text-3xl sm:text-4xl lg:text-5xl font-black uppercase tracking-tight text-[var(--color-dark)]"
                   style={{ fontFamily: "var(--font-display)" }}
                 >
-                  MANGA CATALOG SEARCH
+                  MANGA LIBRARY
                 </h1>
                 
                 <p className="text-sm text-[var(--color-muted)] font-medium max-w-xl">
-                  Search across catalog titles, authors, and genres. Results are formatted in editorial rows ready for API integration.
+                  Series already downloaded to your library.
                 </p>
               </div>
 
@@ -133,7 +183,7 @@ export default function Home() {
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="TYPE TITLE, AUTHOR OR GENRE (E.G. VOID, KAITO, CYBERPUNK)..."
+                  placeholder="FILTER BY TITLE..."
                   className="w-full bg-[var(--color-surface-card)] text-[var(--color-dark)] font-mono text-xs sm:text-sm uppercase px-4 py-3.5 pl-24 sm:pl-28 border-2 border-[var(--color-dark)] focus:border-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] placeholder:text-[var(--color-muted)] rounded-none"
                 />
                 {searchQuery && (
@@ -149,20 +199,20 @@ export default function Home() {
               {/* Genre Filter Badges */}
               <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[var(--color-border)]">
                 <span className="technical-label text-[0.6rem] mr-2">
-                  GENRE FILTER:
+                  SOURCE FILTER:
                 </span>
-                {ALL_GENRES.map((genre) => (
+                {sources.map((genre) => (
                   <button
                     key={genre}
-                    onClick={() => setSelectedGenre(genre)}
+                    onClick={() => setSelectedSource(genre)}
                     className={`cursor-pointer transition-all ${
-                      selectedGenre === genre
+                      selectedSource === genre
                         ? "scale-105"
                         : "opacity-70 hover:opacity-100"
                     }`}
                   >
                     <Tag
-                      variant={selectedGenre === genre ? "reading" : "default"}
+                      variant={selectedSource === genre ? "reading" : "default"}
                     >
                       {genre}
                     </Tag>
@@ -211,16 +261,16 @@ export default function Home() {
                     className="font-bold text-lg uppercase tracking-wide text-[var(--color-dark)]"
                     style={{ fontFamily: "var(--font-display)" }}
                   >
-                    NO MANGA FOUND MATCHING "{searchQuery}"
+                    NO MANGA FOUND MATCHING &quot;{searchQuery}&quot;
                   </h3>
                   <p className="text-xs text-[var(--color-muted)] font-mono">
-                    Try clearing your search query or selecting "ALL" in the genre filters.
+                    Try clearing your search query or selecting &quot;ALL&quot; in the source filters.
                   </p>
                 </div>
                 <button
                   onClick={() => {
                     setSearchQuery("");
-                    setSelectedGenre("ALL");
+                    setSelectedSource("ALL");
                   }}
                   className="mt-2 text-xs font-mono font-bold text-[var(--color-primary)] underline uppercase hover:text-[var(--color-dark)] cursor-pointer"
                 >

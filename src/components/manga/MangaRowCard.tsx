@@ -32,7 +32,7 @@ export function MangaRowCard({ manga, onSelect }: MangaRowCardProps) {
         </div>
         {/* Index badge */}
         <div className="absolute bottom-2 right-2 bg-[var(--color-dark)] text-[var(--color-paper-white)] font-mono text-[0.55rem] font-bold px-1.5 py-0.5">
-          ★ {manga.rating}
+          ★ {manga.rating ?? "—"}
         </div>
       </div>
 
@@ -55,7 +55,7 @@ export function MangaRowCard({ manga, onSelect }: MangaRowCardProps) {
               </span>
             </div>
             <span className="technical-label text-[0.6rem] text-[var(--color-primary)] font-bold">
-              {manga.totalChapters} CHAPTERS CATALOGED
+              {manga.totalChapters ?? "—"} CHAPTERS CATALOGED
             </span>
           </div>
 

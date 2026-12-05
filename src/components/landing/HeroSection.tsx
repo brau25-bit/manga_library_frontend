@@ -178,7 +178,7 @@ export function HeroSection() {
 
                 {/* Secondary Covers Column (4 cols) */}
                 <div className="col-span-4 flex flex-col gap-3 justify-between">
-                  {covers.slice(1).map((cover, idx) => (
+                  {covers.slice(1).map((cover) => (
                     <div
                       key={cover.title}
                       className="border border-[var(--color-dark)] bg-[var(--color-surface-card)] p-1.5 flex flex-col gap-1"

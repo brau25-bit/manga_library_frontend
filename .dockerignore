@@ -1,0 +1,14 @@
+.git
+.next
+node_modules
+npm-debug.log*
+.pnpm-debug.log*
+.env*
+!.env.example
+Dockerfile
+.dockerignore
+*.tsbuildinfo
+skills
+.claude
+landing-page-plan.md.resolved
+README.md
