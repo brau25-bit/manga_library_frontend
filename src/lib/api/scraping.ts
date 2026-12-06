@@ -19,6 +19,11 @@ export type ChapterSummary = {
   chapter_url: string;
 };
 
+export type ChapterImages = {
+  chapter: number;
+  manga_chapter: { page_number: number; image: string }[];
+};
+
 export type SeriesDetail = {
   post_content: Record<string, string>;
   chapters: ChapterSummary[];
@@ -35,6 +40,7 @@ const post = <T>(path: string, body: unknown, signal?: AbortSignal) =>
 // Caché en memoria: el gateway permite ~10 peticiones / 5 min para todo /scraping.
 const searchCache = new Map<string, SearchResult[]>();
 const detailCache = new Map<string, SeriesDetail>();
+const chapterCache = new Map<string, string[]>();
 
 export async function searchSeries(name: string, source: Source = "manhwa18"): Promise<SearchResult[]> {
   const key = `${source}:${name.trim().toLowerCase()}`;
@@ -61,6 +67,16 @@ export async function getSeriesDetail(seriesUrl: string, source: Source = "manhw
   const detail = await post<SeriesDetail>("/manga/", { series_url: seriesUrl, source });
   detailCache.set(seriesUrl, detail);
   return detail;
+}
+
+/** URLs de las páginas de un capítulo para leerlo en línea (imágenes externas del sitio). */
+export async function getChapterPages(chapterUrl: string, source: Source = "manhwa18"): Promise<string[]> {
+  const cached = chapterCache.get(chapterUrl);
+  if (cached) return cached;
+  const data = await post<ChapterImages>("/manga/chapter", { chapter_url: chapterUrl, source });
+  const pages = [...data.manga_chapter].sort((a, b) => a.page_number - b.page_number).map((p) => p.image);
+  chapterCache.set(chapterUrl, pages);
+  return pages;
 }
 
 /** Encola la descarga. Síncrona y lenta (scrapea cada capítulo antes de responder). */

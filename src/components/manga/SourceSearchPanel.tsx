@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import Image from "next/image";
 import { errorMessage } from "@/lib/api/client";
 import { COVER_PLACEHOLDER } from "@/lib/api/adapters";
@@ -19,16 +19,31 @@ interface SourceSearchPanelProps {
   libraryTitles: Set<string>;
   /** Se llama cuando una descarga quedó encolada. */
   onDownloadQueued: () => void;
+  /** Abre la serie para leerla en línea sin descargarla. */
+  onReadOnline: (pick: SearchResult, detail: SeriesDetail, source: Source) => void;
 }
+
+// El panel se desmonta al abrir una serie: conserva la búsqueda para cuando el usuario vuelva.
+const session: {
+  query: string;
+  source: Source;
+  results: SearchResult[] | null;
+  picked: SearchResult | null;
+  detail: SeriesDetail | null;
+} = { query: "", source: SOURCES[0], results: null, picked: null, detail: null };
 
 type Busy = "search" | "detail" | "download" | null;
 
-export function SourceSearchPanel({ libraryTitles, onDownloadQueued }: SourceSearchPanelProps) {
-  const [query, setQuery] = useState("");
-  const [source, setSource] = useState<Source>(SOURCES[0]);
-  const [results, setResults] = useState<SearchResult[] | null>(null);
-  const [picked, setPicked] = useState<SearchResult | null>(null);
-  const [detail, setDetail] = useState<SeriesDetail | null>(null);
+export function SourceSearchPanel({ libraryTitles, onDownloadQueued, onReadOnline }: SourceSearchPanelProps) {
+  const [query, setQuery] = useState(session.query);
+  const [source, setSource] = useState<Source>(session.source);
+  const [results, setResults] = useState<SearchResult[] | null>(session.results);
+  const [picked, setPicked] = useState<SearchResult | null>(session.picked);
+  const [detail, setDetail] = useState<SeriesDetail | null>(session.detail);
+
+  useEffect(() => {
+    Object.assign(session, { query, source, results, picked, detail });
+  }, [query, source, results, picked, detail]);
   const [busy, setBusy] = useState<Busy>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -180,6 +195,14 @@ export function SourceSearchPanel({ libraryTitles, onDownloadQueued }: SourceSea
                             CHAPTERS: <strong>{detail.chapters.length}</strong>
                           </span>
                         </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            onClick={() => onReadOnline(r, detail, source)}
+                            disabled={busy !== null || detail.chapters.length === 0}
+                            className="bg-[var(--color-dark)] text-[var(--color-paper-white)] font-mono text-xs font-bold uppercase px-4 py-2 border-2 border-[var(--color-dark)] hover:bg-[var(--color-primary)] disabled:opacity-50 cursor-pointer"
+                          >
+                            READ ONLINE →
+                          </button>
                         {alreadyInLibrary ? (
                           <p className="font-mono text-[0.65rem] text-[var(--color-muted)]">
                             This series is already in your library. Re-downloading is not supported by the
@@ -189,13 +212,14 @@ export function SourceSearchPanel({ libraryTitles, onDownloadQueued }: SourceSea
                           <button
                             onClick={handleDownload}
                             disabled={busy !== null || detail.chapters.length === 0}
-                            className="self-start bg-[var(--color-primary)] text-[var(--color-paper-white)] font-mono text-xs font-bold uppercase px-4 py-2 border-2 border-[var(--color-dark)] disabled:opacity-50 cursor-pointer"
+                            className="bg-[var(--color-primary)] text-[var(--color-paper-white)] font-mono text-xs font-bold uppercase px-4 py-2 border-2 border-[var(--color-dark)] disabled:opacity-50 cursor-pointer"
                           >
                             {busy === "download"
                               ? "QUEUING… (THIS CAN TAKE MINUTES)"
                               : `DOWNLOAD ALL ${detail.chapters.length} CHAPTERS`}
                           </button>
                         )}
+                        </div>
                       </>
                     )}
                   </div>

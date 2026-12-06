@@ -11,7 +11,8 @@ import { SourceSearchPanel } from "@/components/manga/SourceSearchPanel";
 import { Tag } from "@/components/ui/Tag";
 import { errorMessage } from "@/lib/api/client";
 import { getChapterImages, getChapters, getSeries, pageUrl } from "@/lib/api/library";
-import { capituloToChapter, serieToManga } from "@/lib/api/adapters";
+import { capituloToChapter, onlineToManga, serieToManga } from "@/lib/api/adapters";
+import { getChapterPages, Source, SearchResult, SeriesDetail } from "@/lib/api/scraping";
 
 export default function Home() {
   // Application State
@@ -93,8 +94,11 @@ export default function Home() {
     setLoading(true);
     setError(null);
     try {
-      const images = await getChapterImages(chapter.id);
-      const pages = images.map((img) => pageUrl(img));
+      // Online: chapter.id es la chapter_url y las páginas vienen del scraping.
+      const pages =
+        manga.origin === "online"
+          ? await getChapterPages(chapter.id, (manga.source ?? "manhwa18") as Source)
+          : (await getChapterImages(chapter.id)).map((img) => pageUrl(img));
       setSelectedChapter({ manga, chapter: { ...chapter, pages, pagesCount: pages.length } });
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) {
@@ -102,6 +106,13 @@ export default function Home() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleReadOnline = (pick: SearchResult, detail: SeriesDetail, source: Source) => {
+    setSelectedChapter(null);
+    setError(null);
+    setSelectedManga(onlineToManga(pick, detail, source));
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const statusBar = (loading || error) && (
@@ -228,7 +239,11 @@ export default function Home() {
               </div>
             </div>
 
-            <SourceSearchPanel libraryTitles={libraryTitles} onDownloadQueued={loadLibrary} />
+            <SourceSearchPanel
+              libraryTitles={libraryTitles}
+              onDownloadQueued={loadLibrary}
+              onReadOnline={handleReadOnline}
+            />
 
             {/* Results Section Header */}
             <div className="flex items-center justify-between border-b-2 border-[var(--color-dark)] pb-3">

@@ -8,6 +8,9 @@ export interface Chapter {
 }
 
 export interface Manga {
+  /** "library": descargado (webDownloads) · "online": leído en vivo desde la fuente (webScrapping). */
+  origin?: "library" | "online";
+  source?: string;
   id: string;
   slug: string;
   title: string;

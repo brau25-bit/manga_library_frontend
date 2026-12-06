@@ -115,7 +115,7 @@ export function ChapterReaderView({
                 className="relative w-full max-w-2xl border border-[var(--color-border-dark)] bg-black shadow-2xl overflow-hidden"
               >
                 <div className="relative w-full" style={{ aspectRatio: "2/3" }}>
-                  <Image
+                  <Image referrerPolicy="no-referrer"
                     src={pageUrl}
                     alt={`Page ${idx + 1}`}
                     fill
@@ -137,7 +137,7 @@ export function ChapterReaderView({
           <div className="flex flex-col items-center gap-4 w-full">
             <div className="relative w-full max-w-2xl border border-[var(--color-border-dark)] bg-black shadow-2xl overflow-hidden">
               <div className="relative w-full" style={{ aspectRatio: "2/3" }}>
-                <Image
+                <Image referrerPolicy="no-referrer"
                   src={chapter.pages[currentPageIndex]}
                   alt={`Page ${currentPageIndex + 1}`}
                   fill
