@@ -90,7 +90,8 @@ export default function Home() {
 
   const handleSelectChapter = async (chapter: Chapter) => {
     const manga = selectedChapter?.manga ?? selectedManga;
-    if (!manga) return;
+    // Evita peticiones repetidas por varios clics: cada una gasta el rate limit.
+    if (!manga || loading) return;
     setLoading(true);
     setError(null);
     try {
