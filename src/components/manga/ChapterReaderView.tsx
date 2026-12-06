@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import { Manga, Chapter } from "@/types/manga";
 import { Button } from "@/components/ui/Button";
@@ -22,6 +22,11 @@ export function ChapterReaderView({
   const [currentPageIndex, setCurrentPageIndex] = useState(0);
 
   // Find previous & next chapter
+  // En página única, las tiras largas dejan el scroll abajo: volver al inicio al cambiar de página.
+  useEffect(() => {
+    if (readingMode === "single") window.scrollTo({ top: 0 });
+  }, [currentPageIndex, readingMode]);
+
   const currentChapterIdx = manga.chapters.findIndex((c) => c.id === chapter.id);
   const prevChapter =
     currentChapterIdx < manga.chapters.length - 1
@@ -114,16 +119,7 @@ export function ChapterReaderView({
                 key={idx}
                 className="relative w-full max-w-2xl border border-[var(--color-border-dark)] bg-black shadow-2xl overflow-hidden"
               >
-                <div className="relative w-full" style={{ aspectRatio: "2/3" }}>
-                  <Image referrerPolicy="no-referrer"
-                    src={pageUrl}
-                    alt={`Page ${idx + 1}`}
-                    fill
-                    className="object-contain"
-                    priority={idx === 0}
-                    sizes="(max-width: 768px) 100vw, 672px"
-                  />
-                </div>
+                <ReaderPage src={pageUrl} pageNumber={idx + 1} priority={idx === 0} />
                 {/* Page Number Annotation */}
                 <div className="bg-[var(--color-dark-secondary)] px-3 py-1 font-mono text-[0.65rem] text-[var(--color-muted)] flex justify-between items-center border-t border-[var(--color-border-dark)]">
                   <span>MANGA PAGE {idx + 1} OF {chapter.pages.length}</span>
@@ -136,16 +132,12 @@ export function ChapterReaderView({
           /* Mode 2: Single Page View */
           <div className="flex flex-col items-center gap-4 w-full">
             <div className="relative w-full max-w-2xl border border-[var(--color-border-dark)] bg-black shadow-2xl overflow-hidden">
-              <div className="relative w-full" style={{ aspectRatio: "2/3" }}>
-                <Image referrerPolicy="no-referrer"
-                  src={chapter.pages[currentPageIndex]}
-                  alt={`Page ${currentPageIndex + 1}`}
-                  fill
-                  className="object-contain"
-                  priority
-                  sizes="(max-width: 768px) 100vw, 672px"
-                />
-              </div>
+              <ReaderPage
+                key={chapter.pages[currentPageIndex]}
+                src={chapter.pages[currentPageIndex]}
+                pageNumber={currentPageIndex + 1}
+                priority
+              />
               <div className="bg-[var(--color-dark-secondary)] px-4 py-2 font-mono text-xs text-[var(--color-paper-white)] flex justify-between items-center border-t border-[var(--color-border-dark)]">
                 <span>PAGE {currentPageIndex + 1} / {chapter.pages.length}</span>
                 <span className="text-[var(--color-primary)] font-bold">{manga.title}</span>
@@ -212,6 +204,39 @@ export function ChapterReaderView({
         </div>
 
       </main>
+    </div>
+  );
+}
+
+/**
+ * Página del lector con su proporción natural: las tiras de manhwa suelen ser
+ * mucho más altas que anchas, así que no se fuerza ningún aspect ratio.
+ * Mientras carga reserva altura para que el lazy loading no pida todas a la vez.
+ */
+function ReaderPage({ src, pageNumber, priority }: { src: string; pageNumber: number; priority?: boolean }) {
+  const [status, setStatus] = useState<"loading" | "loaded" | "error">("loading");
+
+  return (
+    <div className="relative w-full" style={status === "loaded" ? undefined : { minHeight: "60vh" }}>
+      {status !== "loaded" && (
+        <div className="absolute inset-0 flex items-center justify-center font-mono text-xs text-[var(--color-muted)]">
+          {status === "error" ? `PAGE ${pageNumber} FAILED TO LOAD` : `LOADING PAGE ${pageNumber}…`}
+        </div>
+      )}
+      {status !== "error" && (
+        <Image
+          referrerPolicy="no-referrer"
+          src={src}
+          alt={`Page ${pageNumber}`}
+          width={0}
+          height={0}
+          sizes="(max-width: 768px) 100vw, 672px"
+          priority={priority}
+          className="block w-full h-auto"
+          onLoad={() => setStatus("loaded")}
+          onError={() => setStatus("error")}
+        />
+      )}
     </div>
   );
 }

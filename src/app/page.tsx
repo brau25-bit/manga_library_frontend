@@ -139,6 +139,7 @@ export default function Home() {
       <>
       {statusBar}
       <ChapterReaderView
+        key={selectedChapter.chapter.id}
         manga={selectedChapter.manga}
         chapter={selectedChapter.chapter}
         onBackToManga={() => setSelectedChapter(null)}
