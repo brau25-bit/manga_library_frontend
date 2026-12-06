@@ -1,17 +1,11 @@
 # syntax=docker/dockerfile:1
 
-# ---------- 1. deps: instala dependencias con el lockfile disponible ----------
+# ---------- 1. deps: instala dependencias con pnpm (versión de packageManager) ----------
 FROM node:24-alpine AS deps
-RUN apk add --no-cache libc6-compat
+RUN apk add --no-cache libc6-compat && corepack enable pnpm
 WORKDIR /app
-COPY package.json package-lock.json* pnpm-lock.yaml* ./
-RUN if [ -f pnpm-lock.yaml ]; then \
-      corepack enable pnpm && pnpm install --frozen-lockfile; \
-    elif [ -f package-lock.json ]; then \
-      npm ci; \
-    else \
-      echo "No se encontró lockfile" && exit 1; \
-    fi
+COPY package.json pnpm-lock.yaml ./
+RUN pnpm install --frozen-lockfile
 
 # ---------- 2. builder: compila Next en modo standalone ----------
 FROM node:24-alpine AS builder
@@ -19,7 +13,7 @@ WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-RUN npx next build
+RUN corepack enable pnpm && pnpm build
 
 # ---------- 3. runner: imagen final mínima, usuario sin privilegios ----------
 FROM node:24-alpine AS runner
