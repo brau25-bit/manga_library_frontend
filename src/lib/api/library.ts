@@ -1,4 +1,4 @@
-/** Cliente de webDownloads (biblioteca) vía gateway: /api/v1/download/* */
+/** Cliente de webDownloads (biblioteca) vía gateway: /api/v1/manga-library/* */
 import { API_BASE, apiFetch } from "./client";
 
 export type Serie = {
@@ -33,7 +33,8 @@ export type Imagen = {
   updated_at: string | null;
 };
 
-const PREFIX = "/download";
+// El gateway desplegado monta webDownloads en /api/v1/manga-library (la doc dice /download).
+const PREFIX = "/manga-library";
 
 export const getSeries = () => apiFetch<Serie[]>(`${PREFIX}/manga`);
 export const getSerie = (id: string) => apiFetch<Serie>(`${PREFIX}/manga/${id}`);
