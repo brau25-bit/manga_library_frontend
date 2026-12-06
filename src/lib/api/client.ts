@@ -8,6 +8,7 @@ export class ApiRequestError extends Error {
   constructor(
     readonly status: number,
     message: string,
+    readonly code: string | null = null,
   ) {
     super(message);
     this.name = "ApiRequestError";
@@ -26,9 +27,20 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
     if (res.status === 429) {
       throw new ApiRequestError(429, "Demasiadas peticiones. Espera unos minutos e inténtalo de nuevo.");
     }
-    const body = await res.json().catch(() => null);
-    const message = body?.message ?? body?.detail ?? res.statusText ?? "Error desconocido";
-    throw new ApiRequestError(res.status, typeof message === "string" ? message : JSON.stringify(message));
+    // Los errores pueden venir como JSON ({message}, {detail}) o texto plano.
+    const text = await res.text().catch(() => "");
+    let body: { message?: string; detail?: unknown; error_code?: string } | null = null;
+    try {
+      body = JSON.parse(text);
+    } catch {}
+    const message =
+      body?.message ??
+      (Array.isArray(body?.detail)
+        ? body.detail.map((d: { msg?: string }) => d.msg).join(", ")
+        : typeof body?.detail === "string"
+          ? body.detail
+          : text || res.statusText || "Error desconocido");
+    throw new ApiRequestError(res.status, message, body?.error_code ?? null);
   }
   return res.json() as Promise<T>;
 }

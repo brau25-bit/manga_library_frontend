@@ -7,6 +7,7 @@ import { Footer } from "@/components/landing/Footer";
 import { MangaRowCard } from "@/components/manga/MangaRowCard";
 import { MangaDetailView } from "@/components/manga/MangaDetailView";
 import { ChapterReaderView } from "@/components/manga/ChapterReaderView";
+import { SourceSearchPanel } from "@/components/manga/SourceSearchPanel";
 import { Tag } from "@/components/ui/Tag";
 import { errorMessage } from "@/lib/api/client";
 import { getChapterImages, getChapters, getSeries, pageUrl } from "@/lib/api/library";
@@ -42,6 +43,11 @@ export default function Home() {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial desde el API
     loadLibrary();
   }, [loadLibrary]);
+
+  const libraryTitles = useMemo(
+    () => new Set(library.map((m) => m.title.toLowerCase())),
+    [library]
+  );
 
   const sources = useMemo(
     () => ["ALL", ...Array.from(new Set(library.map((m) => m.titleJp)))],
@@ -220,6 +226,8 @@ export default function Home() {
                 ))}
               </div>
             </div>
+
+            <SourceSearchPanel libraryTitles={libraryTitles} onDownloadQueued={loadLibrary} />
 
             {/* Results Section Header */}
             <div className="flex items-center justify-between border-b-2 border-[var(--color-dark)] pb-3">
