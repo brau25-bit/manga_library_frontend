@@ -8,6 +8,8 @@ import { MangaRowCard } from "@/components/manga/MangaRowCard";
 import { MangaDetailView } from "@/components/manga/MangaDetailView";
 import { ChapterReaderView } from "@/components/manga/ChapterReaderView";
 import { SourceSearchPanel } from "@/components/manga/SourceSearchPanel";
+import { DownloadsPanel } from "@/components/manga/DownloadsPanel";
+import { useDownloads } from "@/lib/useDownloads";
 import { Tag } from "@/components/ui/Tag";
 import { errorMessage } from "@/lib/api/client";
 import { getChapterImages, getChapters, getSeries, pageUrl } from "@/lib/api/library";
@@ -44,6 +46,18 @@ export default function Home() {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial desde el API
     loadLibrary();
   }, [loadLibrary]);
+
+  // Al completarse una descarga se recarga la biblioteca para mostrar sus capítulos.
+  const { jobs: downloadJobs, startDownload, dismiss: dismissDownload } = useDownloads(loadLibrary);
+  const activeDownloadTitles = useMemo(
+    () =>
+      new Set(
+        downloadJobs
+          .filter((j) => j.status === "queuing" || j.status === "downloading")
+          .map((j) => j.title.toLowerCase())
+      ),
+    [downloadJobs]
+  );
 
   const libraryTitles = useMemo(
     () => new Set(library.map((m) => m.title.toLowerCase())),
@@ -241,9 +255,15 @@ export default function Home() {
               </div>
             </div>
 
+            <DownloadsPanel jobs={downloadJobs} onDismiss={dismissDownload} />
+
             <SourceSearchPanel
               libraryTitles={libraryTitles}
-              onDownloadQueued={loadLibrary}
+              activeDownloadTitles={activeDownloadTitles}
+              onDownload={async (pick, detail, source) => {
+                await startDownload(pick, detail, source);
+                loadLibrary();
+              }}
               onReadOnline={handleReadOnline}
             />
 

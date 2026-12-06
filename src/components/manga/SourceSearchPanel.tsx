@@ -10,15 +10,16 @@ import {
   SearchResult,
   SeriesDetail,
   getSeriesDetail,
-  requestDownload,
   searchSeries,
 } from "@/lib/api/scraping";
 
 interface SourceSearchPanelProps {
   /** Títulos ya presentes en la biblioteca (en minúsculas). */
   libraryTitles: Set<string>;
-  /** Se llama cuando una descarga quedó encolada. */
-  onDownloadQueued: () => void;
+  /** Títulos (en minúsculas) con una descarga en curso. */
+  activeDownloadTitles: Set<string>;
+  /** Encola la descarga; el progreso lo muestra el panel de descargas. */
+  onDownload: (pick: SearchResult, detail: SeriesDetail, source: Source) => Promise<void>;
   /** Abre la serie para leerla en línea sin descargarla. */
   onReadOnline: (pick: SearchResult, detail: SeriesDetail, source: Source) => void;
 }
@@ -32,9 +33,14 @@ const session: {
   detail: SeriesDetail | null;
 } = { query: "", source: SOURCES[0], results: null, picked: null, detail: null };
 
-type Busy = "search" | "detail" | "download" | null;
+type Busy = "search" | "detail" | null;
 
-export function SourceSearchPanel({ libraryTitles, onDownloadQueued, onReadOnline }: SourceSearchPanelProps) {
+export function SourceSearchPanel({
+  libraryTitles,
+  activeDownloadTitles,
+  onDownload,
+  onReadOnline,
+}: SourceSearchPanelProps) {
   const [query, setQuery] = useState(session.query);
   const [source, setSource] = useState<Source>(session.source);
   const [results, setResults] = useState<SearchResult[] | null>(session.results);
@@ -82,24 +88,16 @@ export function SourceSearchPanel({ libraryTitles, onDownloadQueued, onReadOnlin
     }
   };
 
-  const handleDownload = async () => {
+  // No bloquea el panel: /download tarda minutos y el progreso se ve en DOWNLOADS.
+  const handleDownload = () => {
     if (!picked || !detail || busy) return;
-    setBusy("download");
     setError(null);
-    try {
-      await requestDownload(picked, detail, detail.chapters, source);
-      setNotice(
-        `"${picked.title}" quedó en cola. Los capítulos aparecerán en la biblioteca cuando terminen de descargarse.`
-      );
-      onDownloadQueued();
-    } catch (err) {
-      setError(errorMessage(err));
-    } finally {
-      setBusy(null);
-    }
+    setNotice(`"${picked.title}" added to downloads. Track its progress in the DOWNLOADS panel.`);
+    onDownload(picked, detail, source).catch((err) => setError(errorMessage(err)));
   };
 
   const alreadyInLibrary = picked ? libraryTitles.has(picked.title.toLowerCase()) : false;
+  const isDownloading = picked ? activeDownloadTitles.has(picked.title.toLowerCase()) : false;
 
   return (
     <div className="panel-editorial p-6 sm:p-8 bg-[var(--color-surface)] border-2 border-[var(--color-dark)] flex flex-col gap-5">
@@ -203,7 +201,11 @@ export function SourceSearchPanel({ libraryTitles, onDownloadQueued, onReadOnlin
                           >
                             READ ONLINE →
                           </button>
-                        {alreadyInLibrary ? (
+                        {isDownloading ? (
+                          <p className="font-mono text-[0.65rem] text-[var(--color-muted)]">
+                            Download in progress. See the DOWNLOADS panel.
+                          </p>
+                        ) : alreadyInLibrary ? (
                           <p className="font-mono text-[0.65rem] text-[var(--color-muted)]">
                             This series is already in your library. Re-downloading is not supported by the
                             backend yet.
@@ -214,9 +216,7 @@ export function SourceSearchPanel({ libraryTitles, onDownloadQueued, onReadOnlin
                             disabled={busy !== null || detail.chapters.length === 0}
                             className="bg-[var(--color-primary)] text-[var(--color-paper-white)] font-mono text-xs font-bold uppercase px-4 py-2 border-2 border-[var(--color-dark)] disabled:opacity-50 cursor-pointer"
                           >
-                            {busy === "download"
-                              ? "QUEUING… (THIS CAN TAKE MINUTES)"
-                              : `DOWNLOAD ALL ${detail.chapters.length} CHAPTERS`}
+                            {`DOWNLOAD ALL ${detail.chapters.length} CHAPTERS`}
                           </button>
                         )}
                         </div>
