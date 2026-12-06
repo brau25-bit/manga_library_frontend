@@ -163,7 +163,7 @@ export function SourceSearchPanel({
                   }`}
                 >
                   <div className="relative w-12 h-16 shrink-0 bg-[var(--color-dark)]">
-                    <Image src={r.cover ?? COVER_PLACEHOLDER} alt={r.title} fill className="object-cover" />
+                    <Image src={r.cover || COVER_PLACEHOLDER} alt={r.title} fill className="object-cover" />
                   </div>
                   <div className="flex flex-col min-w-0">
                     <strong className="text-sm uppercase truncate text-[var(--color-dark)]">{r.title}</strong>

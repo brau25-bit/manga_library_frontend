@@ -1,33 +1,26 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Manga, Chapter } from "@/types/manga";
-import { Navbar } from "@/components/landing/Navbar";
-import { Footer } from "@/components/landing/Footer";
+import { useRouter } from "next/navigation";
+import { Manga } from "@/types/manga";
+import { AppShell } from "@/components/layout/AppShell";
 import { MangaRowCard } from "@/components/manga/MangaRowCard";
-import { MangaDetailView } from "@/components/manga/MangaDetailView";
-import { ChapterReaderView } from "@/components/manga/ChapterReaderView";
 import { SourceSearchPanel } from "@/components/manga/SourceSearchPanel";
 import { DownloadsPanel } from "@/components/manga/DownloadsPanel";
 import { useDownloads } from "@/lib/useDownloads";
 import { Tag } from "@/components/ui/Tag";
 import { errorMessage } from "@/lib/api/client";
-import { getChapterImages, getChapters, getSeries, pageUrl } from "@/lib/api/library";
-import { capituloToChapter, onlineToManga, serieToManga } from "@/lib/api/adapters";
-import { getChapterPages, Source, SearchResult, SeriesDetail } from "@/lib/api/scraping";
+import { getSeries } from "@/lib/api/library";
+import { serieToManga } from "@/lib/api/adapters";
+import { routes } from "@/lib/routes";
 
 export default function Home() {
-  // Application State
+  const router = useRouter();
   const [library, setLibrary] = useState<Manga[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedSource, setSelectedSource] = useState("ALL");
-  const [selectedManga, setSelectedManga] = useState<Manga | null>(null);
-  const [selectedChapter, setSelectedChapter] = useState<{
-    manga: Manga;
-    chapter: Chapter;
-  } | null>(null);
 
   const loadLibrary = useCallback(async () => {
     setLoading(true);
@@ -43,7 +36,10 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial desde el API
+    // Filtro inicial desde ?q= (el navbar de otras páginas redirige aquí al escribir).
+    const q = new URLSearchParams(window.location.search).get("q");
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- estado inicial desde la URL
+    if (q) setSearchQuery(q);
     loadLibrary();
   }, [loadLibrary]);
 
@@ -79,111 +75,14 @@ export default function Home() {
     );
   }, [library, searchQuery, selectedSource]);
 
-  // Handlers
-  const handleResetView = () => {
-    setSelectedChapter(null);
-    setSelectedManga(null);
-    setError(null);
-  };
-
-  const handleSelectManga = async (manga: Manga) => {
-    setSelectedChapter(null);
-    setLoading(true);
-    setError(null);
-    try {
-      // El API ordena ascendente; la UI (detalle y prev/next del lector) espera el más nuevo primero.
-      const chapters = (await getChapters(manga.id)).map(capituloToChapter).reverse();
-      setSelectedManga({ ...manga, chapters, totalChapters: chapters.length });
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    } catch (err) {
-      setError(errorMessage(err));
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleSelectChapter = async (chapter: Chapter) => {
-    const manga = selectedChapter?.manga ?? selectedManga;
-    // Evita peticiones repetidas por varios clics: cada una gasta el rate limit.
-    if (!manga || loading) return;
-    setLoading(true);
-    setError(null);
-    try {
-      // Online: chapter.id es la chapter_url y las páginas vienen del scraping.
-      const pages =
-        manga.origin === "online"
-          ? await getChapterPages(chapter.id, (manga.source ?? "manhwa18") as Source)
-          : (await getChapterImages(chapter.id)).map((img) => pageUrl(img));
-      setSelectedChapter({ manga, chapter: { ...chapter, pages, pagesCount: pages.length } });
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    } catch (err) {
-      setError(errorMessage(err));
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleReadOnline = (pick: SearchResult, detail: SeriesDetail, source: Source) => {
-    setSelectedChapter(null);
-    setError(null);
-    setSelectedManga(onlineToManga(pick, detail, source));
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
-
-  const statusBar = (loading || error) && (
-    <div className="mx-auto max-w-6xl px-4 md:px-6 pt-4">
-      <div className="border-2 border-[var(--color-dark)] bg-[var(--color-surface)] px-4 py-3 font-mono text-xs flex items-center justify-between gap-4">
-        {loading ? (
-          <span className="text-[var(--color-muted)]">LOADING…</span>
-        ) : (
-          <>
-            <span className="text-[var(--color-primary)] font-bold">ERROR: {error}</span>
-            <button onClick={loadLibrary} className="underline font-bold cursor-pointer">
-              RETRY
-            </button>
-          </>
-        )}
-      </div>
-    </div>
-  );
-
-  // View 3: Chapter Reader Active
-  if (selectedChapter) {
-    return (
-      <>
-      {statusBar}
-      <ChapterReaderView
-        key={selectedChapter.chapter.id}
-        manga={selectedChapter.manga}
-        chapter={selectedChapter.chapter}
-        onBackToManga={() => setSelectedChapter(null)}
-        onSelectChapter={handleSelectChapter}
-      />
-      </>
-    );
-  }
-
   return (
-    <div className="min-h-screen bg-[var(--color-background)] text-[var(--color-foreground)] flex flex-col justify-between">
-      {/* Sticky Navbar */}
-      <Navbar
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        onResetView={handleResetView}
-        isDetailOrReaderActive={selectedManga !== null}
-      />
-
-      <main className="flex-1">
-        {statusBar}
-        {/* View 2: Manga Detail View Active */}
-        {selectedManga ? (
-          <MangaDetailView
-            manga={selectedManga}
-            onBack={handleResetView}
-            onSelectChapter={handleSelectChapter}
-          />
-        ) : (
-          /* View 1: Search View (Manga results in Rows) */
+    <AppShell
+      loading={loading}
+      error={error}
+      onRetry={loadLibrary}
+      searchQuery={searchQuery}
+      onSearchChange={setSearchQuery}
+    >
           <div className="mx-auto max-w-6xl px-4 md:px-6 py-8 flex flex-col gap-8">
             
             {/* Editorial Search Header & Filters */}
@@ -264,7 +163,7 @@ export default function Home() {
                 await startDownload(pick, detail, source);
                 loadLibrary();
               }}
-              onReadOnline={handleReadOnline}
+              onReadOnline={(pick, _detail, source) => router.push(routes.online(pick, source))}
             />
 
             {/* Results Section Header */}
@@ -287,12 +186,12 @@ export default function Home() {
 
             {/* Results List — Rendered in Rows (en filas) */}
             {error && library.length === 0 ? null : filteredMangaList.length > 0 ? (
-              <div className="flex flex-col gap-4">
+              <div className="flex flex-col gap-3">
                 {filteredMangaList.map((manga) => (
                   <MangaRowCard
                     key={manga.id}
                     manga={manga}
-                    onSelect={handleSelectManga}
+                    onSelect={(manga) => router.push(routes.manga(manga.id))}
                   />
                 ))}
               </div>
@@ -330,11 +229,6 @@ export default function Home() {
             )}
 
           </div>
-        )}
-      </main>
-
-      {/* Editorial Footer */}
-      <Footer />
-    </div>
+    </AppShell>
   );
 }

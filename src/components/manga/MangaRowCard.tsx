@@ -8,80 +8,64 @@ interface MangaRowCardProps {
   onSelect: (manga: Manga) => void;
 }
 
+const hasValue = (v?: string) => Boolean(v && v !== "—");
+
 export function MangaRowCard({ manga, onSelect }: MangaRowCardProps) {
+  // La biblioteca no trae sinopsis real: el adaptador pone un texto genérico que no vale la pena mostrar.
+  const showSynopsis = manga.origin !== "library" && hasValue(manga.synopsis);
+
   return (
     <article
       onClick={() => onSelect(manga)}
-      className="panel-interactive flex flex-row items-stretch border-2 border-[var(--color-dark)] bg-[var(--color-surface-card)] cursor-pointer group p-3 sm:p-4 gap-4 sm:gap-6"
+      className="panel-interactive flex flex-row items-center border-2 border-[var(--color-dark)] bg-[var(--color-surface-card)] cursor-pointer group p-3 gap-4"
     >
-      {/* Cover Image (Left column in row layout) */}
-      <div className="relative w-24 sm:w-36 md:w-44 flex-shrink-0 self-start border border-[var(--color-dark)] bg-[var(--color-dark)] overflow-hidden" style={{ aspectRatio: "2/3" }}>
+      {/* Cover */}
+      <div
+        className="relative w-16 sm:w-20 flex-shrink-0 border border-[var(--color-dark)] bg-[var(--color-dark)] overflow-hidden"
+        style={{ aspectRatio: "2/3" }}
+      >
         <Image
           src={manga.coverUrl}
           alt={manga.title}
           fill
           loading="lazy"
           className="object-cover transition-transform duration-200 group-hover:scale-105"
-          sizes="(max-width: 640px) 96px, 176px"
+          sizes="80px"
         />
-        {/* Status Tag Overlay */}
-        <div className="absolute top-2 left-2">
-          <Tag variant={manga.status === "Ongoing" ? "reading" : "completed"}>
-            {manga.status}
-          </Tag>
-        </div>
-        {/* Index badge */}
-        {manga.rating !== undefined && (
-          <div className="absolute bottom-2 right-2 bg-[var(--color-dark)] text-[var(--color-paper-white)] font-mono text-[0.55rem] font-bold px-1.5 py-0.5">
-            ★ {manga.rating}
-          </div>
-        )}
       </div>
 
-      {/* Content Details (Right column in row layout) */}
-      <div className="flex flex-col justify-between flex-1 min-w-0 gap-3 py-1">
-        <div className="flex flex-col gap-1.5">
-          {/* Header row: Manga title + Japanese title */}
-          <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 border-b border-[var(--color-border)] pb-2">
-            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 min-w-0">
-              <h3
-                className="text-base sm:text-xl font-black uppercase tracking-tight break-words text-[var(--color-dark)] group-hover:text-[var(--color-primary)] transition-colors"
-                style={{ fontFamily: "var(--font-display)" }}
-              >
-                {manga.title}
-              </h3>
-              <span
-                className="text-sm font-bold text-[var(--color-muted)] font-jp"
-              >
-                {manga.titleJp}
-              </span>
-            </div>
-            {manga.totalChapters !== undefined && (
-              <span className="technical-label text-[0.6rem] text-[var(--color-primary)] font-bold">
-                {manga.totalChapters} CHAPTERS CATALOGED
-              </span>
-            )}
-          </div>
+      {/* Details */}
+      <div className="flex flex-col flex-1 min-w-0 gap-1.5">
+        <h3
+          className="text-base sm:text-lg font-black uppercase tracking-tight truncate text-[var(--color-dark)] group-hover:text-[var(--color-primary)] transition-colors"
+          style={{ fontFamily: "var(--font-display)" }}
+          title={manga.title}
+        >
+          {manga.title}
+        </h3>
 
-          {/* Metadata details */}
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-xs text-[var(--color-muted)]">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[0.65rem] sm:text-xs text-[var(--color-muted)]">
+          <span className="font-bold text-[var(--color-dark)] font-jp">{manga.titleJp}</span>
+          <Tag variant={manga.status === "Ongoing" ? "reading" : "completed"}>{manga.status}</Tag>
+          {hasValue(manga.lastUpdated) && <span>UPDATED: {manga.lastUpdated}</span>}
+          {hasValue(manga.author) && (
             <span>
               AUTHOR: <strong className="text-[var(--color-dark)]">{manga.author}</strong>
             </span>
-            <span>•</span>
-            <span>
-              UPDATED: <strong className="text-[var(--color-dark)]">{manga.lastUpdated}</strong>
-            </span>
-          </div>
-
-          {/* Synopsis preview */}
-          <p className="text-xs sm:text-sm text-[var(--color-muted)] line-clamp-2 leading-relaxed font-medium">
-            {manga.synopsis}
-          </p>
+          )}
+          {manga.totalChapters !== undefined && (
+            <span className="font-bold text-[var(--color-primary)]">{manga.totalChapters} CH.</span>
+          )}
+          {manga.rating !== undefined && <span>★ {manga.rating}</span>}
         </div>
 
-        {/* Footer row inside Row Card: Genres + CTA Button */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-[var(--color-border)]">
+        {showSynopsis && (
+          <p className="hidden sm:block text-xs text-[var(--color-muted)] line-clamp-1 font-medium">
+            {manga.synopsis}
+          </p>
+        )}
+
+        {manga.genres.length > 0 && (
           <div className="flex flex-wrap gap-1.5">
             {manga.genres.map((genre) => (
               <Tag key={genre} variant="default">
@@ -89,20 +73,21 @@ export function MangaRowCard({ manga, onSelect }: MangaRowCardProps) {
               </Tag>
             ))}
           </div>
-
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={(e) => {
-              e.stopPropagation();
-              onSelect(manga);
-            }}
-            className="w-full sm:w-auto"
-          >
-            VIEW CHAPTERS →
-          </Button>
-        </div>
+        )}
       </div>
+
+      {/* CTA: en móvil toda la tarjeta es el enlace */}
+      <Button
+        variant="secondary"
+        size="sm"
+        onClick={(e) => {
+          e.stopPropagation();
+          onSelect(manga);
+        }}
+        className="hidden sm:inline-flex flex-shrink-0"
+      >
+        VIEW CHAPTERS →
+      </Button>
     </article>
   );
 }
