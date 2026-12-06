@@ -76,7 +76,8 @@ export default function Home() {
     setLoading(true);
     setError(null);
     try {
-      const chapters = (await getChapters(manga.id)).map(capituloToChapter);
+      // El API ordena ascendente; la UI (detalle y prev/next del lector) espera el más nuevo primero.
+      const chapters = (await getChapters(manga.id)).map(capituloToChapter).reverse();
       setSelectedManga({ ...manga, chapters, totalChapters: chapters.length });
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) {
@@ -232,7 +233,7 @@ export default function Home() {
             {/* Results Section Header */}
             <div className="flex items-center justify-between border-b-2 border-[var(--color-dark)] pb-3">
               <div className="flex items-center gap-3">
-                <span className="bg-[var(--color-primary)] text-[var(--color-paper-white)] font-mono text-xs font-bold px-2 py-0.5">
+                <span className="hidden sm:inline bg-[var(--color-primary)] text-[var(--color-paper-white)] font-mono text-xs font-bold px-2 py-0.5 whitespace-nowrap">
                   ROWS LAYOUT
                 </span>
                 <h2
@@ -242,13 +243,13 @@ export default function Home() {
                   SEARCH RESULTS ({filteredMangaList.length})
                 </h2>
               </div>
-              <span className="technical-label text-[0.6rem]">
+              <span className="hidden sm:inline technical-label text-[0.6rem]">
                 DISPLAY: ROW CARDS
               </span>
             </div>
 
             {/* Results List — Rendered in Rows (en filas) */}
-            {filteredMangaList.length > 0 ? (
+            {error && library.length === 0 ? null : filteredMangaList.length > 0 ? (
               <div className="flex flex-col gap-4">
                 {filteredMangaList.map((manga) => (
                   <MangaRowCard
@@ -261,7 +262,7 @@ export default function Home() {
             ) : (
               /* Empty Search Results State */
               <div className="panel-editorial p-12 bg-[var(--color-surface)] border-2 border-[var(--color-dark)] flex flex-col items-center justify-center text-center gap-4">
-                <span className="text-4xl text-[var(--color-primary)] font-mono font-bold">
+                <span className="text-2xl sm:text-4xl whitespace-nowrap text-[var(--color-primary)] font-mono font-bold">
                   [ 0 RESULTS ]
                 </span>
                 <div className="flex flex-col gap-1">
@@ -269,10 +270,14 @@ export default function Home() {
                     className="font-bold text-lg uppercase tracking-wide text-[var(--color-dark)]"
                     style={{ fontFamily: "var(--font-display)" }}
                   >
-                    NO MANGA FOUND MATCHING &quot;{searchQuery}&quot;
+                    {library.length === 0 && !loading
+                      ? "YOUR LIBRARY IS EMPTY"
+                      : <>NO MANGA FOUND MATCHING &quot;{searchQuery}&quot;</>}
                   </h3>
                   <p className="text-xs text-[var(--color-muted)] font-mono">
-                    Try clearing your search query or selecting &quot;ALL&quot; in the source filters.
+                    {library.length === 0
+                      ? "Use SOURCE SEARCH above to find a series and download it."
+                      : <>Try clearing your search query or selecting &quot;ALL&quot; in the source filters.</>}
                   </p>
                 </div>
                 <button

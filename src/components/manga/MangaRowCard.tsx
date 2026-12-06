@@ -12,17 +12,17 @@ export function MangaRowCard({ manga, onSelect }: MangaRowCardProps) {
   return (
     <article
       onClick={() => onSelect(manga)}
-      className="panel-interactive flex flex-col sm:flex-row items-stretch border-2 border-[var(--color-dark)] bg-[var(--color-surface-card)] cursor-pointer group p-3 sm:p-4 gap-4 sm:gap-6"
+      className="panel-interactive flex flex-row items-stretch border-2 border-[var(--color-dark)] bg-[var(--color-surface-card)] cursor-pointer group p-3 sm:p-4 gap-4 sm:gap-6"
     >
       {/* Cover Image (Left column in row layout) */}
-      <div className="relative w-full sm:w-36 md:w-44 flex-shrink-0 border border-[var(--color-dark)] bg-[var(--color-dark)] overflow-hidden" style={{ aspectRatio: "2/3" }}>
+      <div className="relative w-24 sm:w-36 md:w-44 flex-shrink-0 self-start border border-[var(--color-dark)] bg-[var(--color-dark)] overflow-hidden" style={{ aspectRatio: "2/3" }}>
         <Image
           src={manga.coverUrl}
           alt={manga.title}
           fill
           loading="lazy"
           className="object-cover transition-transform duration-200 group-hover:scale-105"
-          sizes="(max-width: 640px) 100vw, 176px"
+          sizes="(max-width: 640px) 96px, 176px"
         />
         {/* Status Tag Overlay */}
         <div className="absolute top-2 left-2">
@@ -31,19 +31,21 @@ export function MangaRowCard({ manga, onSelect }: MangaRowCardProps) {
           </Tag>
         </div>
         {/* Index badge */}
-        <div className="absolute bottom-2 right-2 bg-[var(--color-dark)] text-[var(--color-paper-white)] font-mono text-[0.55rem] font-bold px-1.5 py-0.5">
-          ★ {manga.rating ?? "—"}
-        </div>
+        {manga.rating !== undefined && (
+          <div className="absolute bottom-2 right-2 bg-[var(--color-dark)] text-[var(--color-paper-white)] font-mono text-[0.55rem] font-bold px-1.5 py-0.5">
+            ★ {manga.rating}
+          </div>
+        )}
       </div>
 
       {/* Content Details (Right column in row layout) */}
-      <div className="flex flex-col justify-between flex-1 gap-3 py-1">
+      <div className="flex flex-col justify-between flex-1 min-w-0 gap-3 py-1">
         <div className="flex flex-col gap-1.5">
           {/* Header row: Manga title + Japanese title */}
           <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 border-b border-[var(--color-border)] pb-2">
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 min-w-0">
               <h3
-                className="text-lg sm:text-xl font-black uppercase tracking-tight text-[var(--color-dark)] group-hover:text-[var(--color-primary)] transition-colors"
+                className="text-base sm:text-xl font-black uppercase tracking-tight break-words text-[var(--color-dark)] group-hover:text-[var(--color-primary)] transition-colors"
                 style={{ fontFamily: "var(--font-display)" }}
               >
                 {manga.title}
@@ -54,9 +56,11 @@ export function MangaRowCard({ manga, onSelect }: MangaRowCardProps) {
                 {manga.titleJp}
               </span>
             </div>
-            <span className="technical-label text-[0.6rem] text-[var(--color-primary)] font-bold">
-              {manga.totalChapters ?? "—"} CHAPTERS CATALOGED
-            </span>
+            {manga.totalChapters !== undefined && (
+              <span className="technical-label text-[0.6rem] text-[var(--color-primary)] font-bold">
+                {manga.totalChapters} CHAPTERS CATALOGED
+              </span>
+            )}
           </div>
 
           {/* Metadata details */}

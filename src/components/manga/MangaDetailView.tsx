@@ -52,9 +52,11 @@ export function MangaDetailView({
         <div className="md:col-span-8 flex flex-col gap-5 justify-between h-full">
           <div className="flex flex-col gap-2">
             <div className="flex items-center gap-2">
-              <span className="bg-[var(--color-primary)] text-[var(--color-paper-white)] font-mono text-[0.65rem] font-bold uppercase px-2 py-0.5">
-                RATING ★ {manga.rating ?? "—"}
-              </span>
+              {manga.rating !== undefined && (
+                <span className="bg-[var(--color-primary)] text-[var(--color-paper-white)] font-mono text-[0.65rem] font-bold uppercase px-2 py-0.5">
+                  RATING ★ {manga.rating}
+                </span>
+              )}
               <span className="technical-label text-[var(--color-muted)]">
                 UPDATED: {manga.lastUpdated}
               </span>
