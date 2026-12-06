@@ -1,102 +1,53 @@
 import Image from "next/image";
 import { Manga } from "@/types/manga";
 import { Tag } from "@/components/ui/Tag";
-import { Button } from "@/components/ui/Button";
 
 interface MangaRowCardProps {
   manga: Manga;
   onSelect: (manga: Manga) => void;
 }
 
+/** Tarjeta cuadrada de la biblioteca: portada arriba y franja de datos abajo. */
 export function MangaRowCard({ manga, onSelect }: MangaRowCardProps) {
   return (
     <article
       onClick={() => onSelect(manga)}
-      className="panel-interactive flex flex-col sm:flex-row items-stretch border-2 border-[var(--color-dark)] bg-[var(--color-surface-card)] cursor-pointer group p-3 sm:p-4 gap-4 sm:gap-6"
+      className="panel-interactive aspect-square flex flex-col border-2 border-[var(--color-dark)] bg-[var(--color-surface-card)] cursor-pointer group overflow-hidden"
     >
-      {/* Cover Image (Left column in row layout) */}
-      <div className="relative w-full sm:w-36 md:w-44 flex-shrink-0 border border-[var(--color-dark)] bg-[var(--color-dark)] overflow-hidden" style={{ aspectRatio: "2/3" }}>
+      {/* Portada: ocupa el espacio que deja la franja inferior */}
+      <div className="relative flex-1 min-h-0 bg-[var(--color-dark)] overflow-hidden border-b-2 border-[var(--color-dark)]">
         <Image
           src={manga.coverUrl}
           alt={manga.title}
           fill
           loading="lazy"
-          className="object-cover transition-transform duration-200 group-hover:scale-105"
-          sizes="(max-width: 640px) 100vw, 176px"
+          className="object-cover object-top transition-transform duration-200 group-hover:scale-105"
+          sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 280px"
         />
-        {/* Status Tag Overlay */}
         <div className="absolute top-2 left-2">
-          <Tag variant={manga.status === "Ongoing" ? "reading" : "completed"}>
-            {manga.status}
-          </Tag>
+          <Tag variant={manga.status === "Ongoing" ? "reading" : "completed"}>{manga.status}</Tag>
         </div>
-        {/* Index badge */}
-        <div className="absolute bottom-2 right-2 bg-[var(--color-dark)] text-[var(--color-paper-white)] font-mono text-[0.55rem] font-bold px-1.5 py-0.5">
-          ★ {manga.rating}
-        </div>
+        {manga.totalChapters !== undefined && (
+          <div className="absolute bottom-2 right-2 bg-[var(--color-primary)] text-[var(--color-paper-white)] font-mono text-[0.6rem] font-bold px-1.5 py-0.5">
+            {manga.totalChapters} CH.
+          </div>
+        )}
       </div>
 
-      {/* Content Details (Right column in row layout) */}
-      <div className="flex flex-col justify-between flex-1 gap-3 py-1">
-        <div className="flex flex-col gap-1.5">
-          {/* Header row: Manga title + Japanese title */}
-          <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 border-b border-[var(--color-border)] pb-2">
-            <div className="flex items-center gap-3">
-              <h3
-                className="text-lg sm:text-xl font-black uppercase tracking-tight text-[var(--color-dark)] group-hover:text-[var(--color-primary)] transition-colors"
-                style={{ fontFamily: "var(--font-display)" }}
-              >
-                {manga.title}
-              </h3>
-              <span
-                className="text-sm font-bold text-[var(--color-muted)] font-jp"
-              >
-                {manga.titleJp}
-              </span>
-            </div>
-            <span className="technical-label text-[0.6rem] text-[var(--color-primary)] font-bold">
-              {manga.totalChapters} CHAPTERS CATALOGED
-            </span>
-          </div>
-
-          {/* Metadata details */}
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-xs text-[var(--color-muted)]">
-            <span>
-              AUTHOR: <strong className="text-[var(--color-dark)]">{manga.author}</strong>
-            </span>
-            <span>•</span>
-            <span>
-              UPDATED: <strong className="text-[var(--color-dark)]">{manga.lastUpdated}</strong>
-            </span>
-          </div>
-
-          {/* Synopsis preview */}
-          <p className="text-xs sm:text-sm text-[var(--color-muted)] line-clamp-2 leading-relaxed font-medium">
-            {manga.synopsis}
-          </p>
-        </div>
-
-        {/* Footer row inside Row Card: Genres + CTA Button */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-[var(--color-border)]">
-          <div className="flex flex-wrap gap-1.5">
-            {manga.genres.map((genre) => (
-              <Tag key={genre} variant="default">
-                {genre}
-              </Tag>
-            ))}
-          </div>
-
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={(e) => {
-              e.stopPropagation();
-              onSelect(manga);
-            }}
-            className="w-full sm:w-auto"
-          >
-            VIEW CHAPTERS →
-          </Button>
+      {/* Datos */}
+      <div className="flex flex-col gap-0.5 px-2.5 py-2">
+        <h3
+          className="text-xs sm:text-sm font-black uppercase tracking-tight truncate text-[var(--color-dark)] group-hover:text-[var(--color-primary)] transition-colors"
+          style={{ fontFamily: "var(--font-display)" }}
+          title={manga.title}
+        >
+          {manga.title}
+        </h3>
+        <div className="flex items-center justify-between gap-2 font-mono text-[0.55rem] sm:text-[0.6rem] text-[var(--color-muted)]">
+          <span className="font-bold text-[var(--color-dark)] truncate">{manga.titleJp}</span>
+          {manga.lastUpdated && manga.lastUpdated !== "—" && (
+            <span className="shrink-0">{manga.lastUpdated}</span>
+          )}
         </div>
       </div>
     </article>

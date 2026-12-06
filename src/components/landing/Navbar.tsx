@@ -76,7 +76,7 @@ export function Navbar({
           </div>
 
           {/* Quick Search Input inside Navbar */}
-          <div className="flex-1 max-w-md mx-2 sm:mx-4">
+          <div className="hidden md:block flex-1 max-w-md mx-4">
             <div className="relative flex items-center">
               <span className="absolute left-3 font-mono text-xs text-[var(--color-primary)] font-bold">
                 {">"}
@@ -85,7 +85,7 @@ export function Navbar({
                 type="text"
                 value={searchQuery}
                 onChange={(e) => onSearchChange(e.target.value)}
-                placeholder="SEARCH MANGA (TITLE, AUTHOR, GENRE)..."
+                placeholder="FILTER LIBRARY BY TITLE..."
                 className="w-full bg-[var(--color-surface)] text-[var(--color-dark)] font-mono text-xs uppercase px-3 py-2 pl-7 border border-[var(--color-dark)] focus:border-[var(--color-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)] placeholder:text-[var(--color-muted)] rounded-none"
               />
               {searchQuery && (
@@ -107,7 +107,7 @@ export function Navbar({
               </Button>
             )}
             <span className="technical-label text-[0.6rem] text-[var(--color-primary)] font-bold">
-              ● API: READY (MOCK)
+              ● API: GATEWAY
             </span>
           </div>
 

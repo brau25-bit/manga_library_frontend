@@ -52,9 +52,11 @@ export function MangaDetailView({
         <div className="md:col-span-8 flex flex-col gap-5 justify-between h-full">
           <div className="flex flex-col gap-2">
             <div className="flex items-center gap-2">
-              <span className="bg-[var(--color-primary)] text-[var(--color-paper-white)] font-mono text-[0.65rem] font-bold uppercase px-2 py-0.5">
-                RATING ★ {manga.rating}
-              </span>
+              {manga.rating !== undefined && (
+                <span className="bg-[var(--color-primary)] text-[var(--color-paper-white)] font-mono text-[0.65rem] font-bold uppercase px-2 py-0.5">
+                  RATING ★ {manga.rating}
+                </span>
+              )}
               <span className="technical-label text-[var(--color-muted)]">
                 UPDATED: {manga.lastUpdated}
               </span>
@@ -103,7 +105,7 @@ export function MangaDetailView({
             </div>
             <div>
               <span className="technical-label block text-[0.55rem]">TOTAL CHAPTERS</span>
-              <strong className="text-[var(--color-primary)]">{manga.totalChapters} CHAPTERS</strong>
+              <strong className="text-[var(--color-primary)]">{manga.chapters.length} CHAPTERS</strong>
             </div>
           </div>
         </div>
@@ -150,7 +152,7 @@ export function MangaDetailView({
                   <div className="flex items-center gap-3 font-mono text-[0.65rem] text-[var(--color-muted)]">
                     <span>RELEASE: {chapter.releaseDate}</span>
                     <span>•</span>
-                    <span>PAGES: {chapter.pagesCount}</span>
+                    <span>PAGES: {chapter.pagesCount ?? "—"}</span>
                   </div>
                 </div>
               </div>

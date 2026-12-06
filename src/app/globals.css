@@ -49,27 +49,22 @@
   --spacing-12: 48px;
 }
 
-/* ─── Base Reset ─────────────────────────────────────────────────────── */
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
+/* ─── Base ───────────────────────────────────────────────────────────── */
+/* Dentro de @layer: el CSS sin capa le gana a TODAS las utilidades de Tailwind v4. */
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
 
-html {
-  scroll-behavior: smooth;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
-body {
-  background-color: var(--color-background);
-  color: var(--color-foreground);
-  font-family: var(--font-body);
-  line-height: 1.6;
-  min-height: 100vh;
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-body);
+    line-height: 1.6;
+    min-height: 100vh;
+  }
 }
 
 /* ─── Scrollbar ──────────────────────────────────────────────────────── */
@@ -88,56 +83,58 @@ body {
 }
 
 /* ─── Reusable Editorial Utilities ───────────────────────────────────── */
+@layer components {
 
-/* Editorial Grid Background (subtle architectural grid) */
-.bg-editorial-grid {
-  background-image:
-    linear-gradient(rgba(185, 187, 184, 0.3) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(185, 187, 184, 0.3) 1px, transparent 1px);
-  background-size: 48px 48px;
-}
+  /* Editorial Grid Background (subtle architectural grid) */
+  .bg-editorial-grid {
+    background-image:
+      linear-gradient(rgba(185, 187, 184, 0.3) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(185, 187, 184, 0.3) 1px, transparent 1px);
+    background-size: 48px 48px;
+  }
 
-/* Technical Label */
-.technical-label {
-  font-family: var(--font-mono);
-  font-size: 0.65rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--color-muted);
-}
+  /* Technical Label */
+  .technical-label {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+  }
 
-/* Red Bar / Block Accents */
-.red-bar {
-  display: inline-block;
-  background-color: var(--color-primary);
-}
+  /* Red Bar / Block Accents */
+  .red-bar {
+    display: inline-block;
+    background-color: var(--color-primary);
+  }
 
-/* Editorial Panel Utilities */
-.panel-editorial {
-  background-color: var(--color-surface-card);
-  border: 1px solid var(--color-border);
-  border-radius: 0px;
-}
+  /* Editorial Panel Utilities */
+  .panel-editorial {
+    background-color: var(--color-surface-card);
+    border: 1px solid var(--color-border);
+    border-radius: 0px;
+  }
 
-.panel-interactive {
-  background-color: var(--color-surface-card);
-  border: 1px solid var(--color-border);
-  border-radius: 0px;
-  transition:
-    border-color 150ms ease,
-    transform 150ms ease,
-    box-shadow 150ms ease;
-}
-.panel-interactive:hover {
-  border-color: var(--color-primary);
-  transform: translateY(-2px);
-  box-shadow: 4px 4px 0px rgba(226, 26, 18, 0.15);
-}
+  .panel-interactive {
+    background-color: var(--color-surface-card);
+    border: 1px solid var(--color-border);
+    border-radius: 0px;
+    transition:
+      border-color 150ms ease,
+      transform 150ms ease,
+      box-shadow 150ms ease;
+  }
+  .panel-interactive:hover {
+    border-color: var(--color-primary);
+    transform: translateY(-2px);
+    box-shadow: 4px 4px 0px rgba(226, 26, 18, 0.15);
+  }
 
-/* Vertical Japanese Text */
-.writing-vertical {
-  writing-mode: vertical-rl;
-  text-orientation: upright;
+  /* Vertical Japanese Text */
+  .writing-vertical {
+    writing-mode: vertical-rl;
+    text-orientation: upright;
+  }
 }
 
 /* Reduced Motion */
