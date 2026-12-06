@@ -170,23 +170,23 @@ export default function Home() {
             <div className="flex items-center justify-between border-b-2 border-[var(--color-dark)] pb-3">
               <div className="flex items-center gap-3">
                 <span className="hidden sm:inline bg-[var(--color-primary)] text-[var(--color-paper-white)] font-mono text-xs font-bold px-2 py-0.5 whitespace-nowrap">
-                  ROWS LAYOUT
+                  GRID LAYOUT
                 </span>
                 <h2
                   className="text-xl sm:text-2xl font-black uppercase tracking-tight text-[var(--color-dark)]"
                   style={{ fontFamily: "var(--font-display)" }}
                 >
-                  SEARCH RESULTS ({filteredMangaList.length})
+                  LIBRARY ({filteredMangaList.length})
                 </h2>
               </div>
               <span className="hidden sm:inline technical-label text-[0.6rem]">
-                DISPLAY: ROW CARDS
+                DISPLAY: GRID
               </span>
             </div>
 
-            {/* Results List — Rendered in Rows (en filas) */}
+            {/* Biblioteca en cuadrícula de tarjetas cuadradas */}
             {error && library.length === 0 ? null : filteredMangaList.length > 0 ? (
-              <div className="flex flex-col gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
                 {filteredMangaList.map((manga) => (
                   <MangaRowCard
                     key={manga.id}
