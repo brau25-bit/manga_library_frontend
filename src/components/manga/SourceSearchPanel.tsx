@@ -155,7 +155,7 @@ export function SourceSearchPanel({ libraryTitles, onDownloadQueued }: SourceSea
                   <div className="flex flex-col min-w-0">
                     <strong className="text-sm uppercase truncate text-[var(--color-dark)]">{r.title}</strong>
                     <span className="font-mono text-[0.65rem] text-[var(--color-muted)]">
-                      {r.latest_chapter} · {r.published_at}
+                      {r.latest_chapter.trim()} · {r.published_at.trim()}
                     </span>
                   </div>
                   {libraryTitles.has(r.title.toLowerCase()) && (
